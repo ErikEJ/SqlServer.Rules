@@ -1,3 +1,6 @@
+using System.Linq;
+using Microsoft.SqlServer.Dac.CodeAnalysis;
+using Microsoft.SqlServer.Dac.Model;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SqlServer.Rules.Tests.Helpers;
 
@@ -35,5 +38,24 @@ public class SRD0067Tests : TestModel
         ExpectedProblems.Add(new TestProblem(9, 1, "SqlServer.Rules.SRP0020"));
 
         RunTest();
+    }
+
+    [TestMethod]
+    public void ReportsEachKeywordRange()
+    {
+        using var model = new TSqlModel(SqlServerVersion.Sql150, new TSqlModelOptions());
+        model.AddOrUpdateObjects("CREATE PROCEDURE dbo.Example\nAS\n    select 1 as ExampleValue\n    where 1 = 1;\n", "Example.sql", new TSqlObjectOptions());
+        var result = new CodeAnalysisServiceFactory().CreateAnalysisService(model.Version).Analyze(model);
+        var ranges = result.Problems
+            .Where(problem => problem.RuleId == "SqlServer.Rules.SRD0067")
+            .Select(problem =>
+            {
+                var fragment = problem.Fragment;
+                var lastToken = fragment.ScriptTokenStream[fragment.LastTokenIndex];
+                return (problem.StartLine, problem.StartColumn, lastToken.Line, lastToken.Column + lastToken.Text.Length);
+            })
+            .ToArray();
+
+        CollectionAssert.AreEquivalent(new[] { (3, 5, 3, 11), (3, 14, 3, 16), (4, 5, 4, 10) }, ranges);
     }
 }
