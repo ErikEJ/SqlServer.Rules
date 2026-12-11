@@ -29,7 +29,7 @@ public class SRD0088Tests : TestModel
     {
         TestFiles.Add("../../../../../sqlprojects/TSQLSmellsTest/SETs2.sql");
 
-        ExpectedProblems.Add(new TestProblem(2, 1, "SqlServer.Rules.SRD0067"));
+        ExpectedProblems.Add(new TestProblem(8, 39, "SqlServer.Rules.SRD0067"));
         ExpectedProblems.Add(new TestProblem(2, 1, "SqlServer.Rules.SRD0068"));
         ExpectedProblems.Add(new TestProblem(6, 1, "SqlServer.Rules.SRD0068"));
         ExpectedProblems.Add(new TestProblem(7, 1, "SqlServer.Rules.SRD0068"));

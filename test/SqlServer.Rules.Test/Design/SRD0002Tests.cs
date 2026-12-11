@@ -21,7 +21,7 @@ public class SRD0002Tests : TestModel
         ExpectedProblems.Add(new TestProblem(3, 1, "SqlServer.Rules.SRD0098"));
         ExpectedProblems.Add(new TestProblem(1, 1, "SqlServer.Rules.SRD0002"));
         ExpectedProblems.Add(new TestProblem(1, 1, "SqlServer.Rules.SRD0067"));
-        ExpectedProblems.Add(new TestProblem(1, 1, "SqlServer.Rules.SRD0067"));
+        ExpectedProblems.Add(new TestProblem(1, 8, "SqlServer.Rules.SRD0067"));
         ExpectedProblems.Add(new TestProblem(1, 1, "SqlServer.Rules.SRN0006"));
         ExpectedProblems.Add(new TestProblem(1, 1, "SqlServer.Rules.SRP0020"));
         ExpectedProblems.Add(new TestProblem(1, 1, "SqlServer.Rules.SRD0001"));
