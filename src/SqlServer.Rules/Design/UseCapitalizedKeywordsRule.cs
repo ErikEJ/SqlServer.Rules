@@ -115,7 +115,13 @@ namespace SqlServer.Rules.Design
 
                 if (sqlWords.Contains(text))
                 {
-                    problems.Add(new SqlRuleProblem(MessageFormatter.FormatMessage(string.Format(CultureInfo.InvariantCulture, Message, text), RuleId), sqlObj, fragment));
+                    var tokenFragment = new Identifier
+                    {
+                        ScriptTokenStream = fragment.ScriptTokenStream,
+                        FirstTokenIndex = index,
+                        LastTokenIndex = index,
+                    };
+                    problems.Add(new SqlRuleProblem(MessageFormatter.FormatMessage(string.Format(CultureInfo.InvariantCulture, Message, text), RuleId), sqlObj, tokenFragment));
                 }
             }
 
