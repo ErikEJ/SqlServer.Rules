@@ -67,16 +67,22 @@ public class AnalyzerToolsTests
         var nested = Path.Combine(directory, "nested");
         Directory.CreateDirectory(nested);
         var file = Path.Combine(nested, "procedure.sql");
+        var uppercaseFile = Path.Combine(nested, "uppercase.SQL");
         try
         {
             await File.WriteAllTextAsync(file, "CREATE PROCEDURE dbo.TestProc AS SELECT * FROM sys.objects;");
-            foreach (var path in new[] { file, directory })
+            await File.WriteAllTextAsync(uppercaseFile, "CREATE PROCEDURE dbo.UppercaseProc AS SELECT * FROM sys.objects;");
+            await File.WriteAllTextAsync(Path.Combine(nested, "ignored.dacpac"), "not a dacpac");
+            foreach (var path in new[] { file, uppercaseFile, directory })
             {
                 var response = await AnalyzerTools.FindSqlPathProblems(path);
                 Assert.AreEqual("success", response.Status, response.Error);
                 Assert.IsNull(response.Errors);
                 Assert.IsNotNull(response.Problems);
-                Assert.IsTrue(response.Problems.Any(p => p.Rule == "SqlServer.Rules.SRD0006" && p.File == file));
+                foreach (var expectedFile in path == directory ? new[] { file, uppercaseFile } : new[] { path })
+                {
+                    Assert.IsTrue(response.Problems.Any(p => p.Rule == "SqlServer.Rules.SRD0006" && p.File == expectedFile));
+                }
             }
         }
         finally
