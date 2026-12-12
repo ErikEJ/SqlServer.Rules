@@ -151,6 +151,8 @@ CREATE TABLE [dbo].[Table3]
 
 You can use the tool to ask GitHub Copilot to analyze your SQL Server T-SQL scripts in Visual Studio, SSMS or VS Code.
 
+The MCP server exposes tools to analyze script text or an existing local `.sql` file, folder (recursively), or `.dacpac`. It also explains an installed rule by its full or short ID and links to documentation when available. Path analysis reads files accessible to the server and does not modify them. Check the returned errors as well as findings: errors mean analysis may be incomplete.
+
 The TSQL Analyzer MCP Server supports quick installation across multiple development environments. Choose your preferred client below for streamlined setup:
 
 | Client | One-click Installation | MCP Guide |
