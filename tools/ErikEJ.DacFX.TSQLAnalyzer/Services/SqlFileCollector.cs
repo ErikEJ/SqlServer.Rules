@@ -66,7 +66,8 @@ namespace ErikEJ.DacFX.TSQLAnalyzer.Services
 
         private void ProcessDirectory(string path)
         {
-            var files = Directory.EnumerateFiles(path, "*.sql", Recursive);
+            var files = Directory.EnumerateFiles(path, "*", Recursive)
+                .Where(file => Path.GetExtension(file).Equals(".sql", StringComparison.OrdinalIgnoreCase));
             Parallel.ForEach(files, (file) =>
             {
                 ProcessIfSqlFile(file);

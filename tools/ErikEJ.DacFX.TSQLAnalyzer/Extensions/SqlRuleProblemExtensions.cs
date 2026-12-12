@@ -87,8 +87,19 @@ public static class SqlRuleProblemExtensions
     {
         ArgumentNullException.ThrowIfNull(sqlRuleProblem);
 
-        if (sqlRuleProblem.ShortRuleId.StartsWith("SR00", StringComparison.Ordinal)
-            && RulesInfo.MicrosoftRules.TryGetValue(sqlRuleProblem.ShortRuleId, out var ruleInfo))
+        return GetMicrosoftRuleHelpLink(sqlRuleProblem.RuleId);
+    }
+
+    /// <summary>
+    /// Gets the Microsoft Learn help link for a built-in DacFx rule identifier.
+    /// </summary>
+    /// <param name="ruleId">The full or short rule identifier.</param>
+    /// <returns>The help link, or <see langword="null" /> when none is available.</returns>
+    public static string? GetMicrosoftRuleHelpLink(string? ruleId)
+    {
+        var shortId = ruleId?.Split('.').Last();
+        if (shortId != null && shortId.StartsWith("SR00", StringComparison.Ordinal)
+            && RulesInfo.MicrosoftRules.TryGetValue(shortId, out var ruleInfo))
         {
             return ruleInfo.Item1;
         }
