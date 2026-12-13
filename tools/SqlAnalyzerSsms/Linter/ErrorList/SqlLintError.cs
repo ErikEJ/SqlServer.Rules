@@ -41,7 +41,7 @@ namespace SqlAnalyzerSsms.Linter.ErrorList
             ErrorCode = violation.ErrorCode;
             Description = violation.Message;
             HelpLink = violation.HelpLink?.ToString() ?? string.Empty;
-            Severity = __VSERRORCATEGORY.EC_WARNING;
+            Severity = GetSeverity(violation.Severity);
             ProjectName = projectName;
         }
 

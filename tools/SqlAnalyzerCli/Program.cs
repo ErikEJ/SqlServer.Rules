@@ -7,6 +7,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.SqlServer.Dac.CodeAnalysis;
 using Spectre.Console;
 using SqlAnalyzerCli.Services;
 
@@ -207,27 +208,27 @@ internal static class Program
 
         if (result.Result.AnalysisSucceeded)
         {
-            var warnings = new List<string>();
+            var problems = new List<(bool IsError, string Message)>();
 
             foreach (var err in result.Problems)
             {
                 hadErrors = true;
-                warnings.Add(err.GetOutputMessage(analyzerOptions.Rules, result));
+                problems.Add((err.Severity == SqlRuleProblemSeverity.Error, err.GetOutputMessage(analyzerOptions.Rules, result)));
             }
 
-            warnings.Sort(StringComparer.Ordinal);
+            problems.Sort((left, right) => StringComparer.Ordinal.Compare(left.Message, right.Message));
 
-            foreach (var warning in warnings)
+            foreach (var (isError, message) in problems)
             {
                 if (options.NoLogo)
                 {
-                    Console.WriteLine(warning);
+                    Console.WriteLine($"{(isError ? "error" : "warning")}: {message}");
                 }
                 else
                 {
                     DisplayService.MarkupLine(
-                    () => DisplayService.Markup("warning:", Color.Yellow),
-                    () => DisplayService.Markup(warning, Decoration.None));
+                    () => DisplayService.Markup(isError ? "error:" : "warning:", isError ? Color.Red : Color.Yellow),
+                    () => DisplayService.Markup(message, Decoration.None));
                 }
             }
 

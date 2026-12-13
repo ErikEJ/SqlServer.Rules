@@ -45,6 +45,18 @@ All rules are **enabled** by default. You can fine-tune them in
 Browse the full rule catalogue at
 [github.com/ErikEJ/SqlServer.Rules/docs](https://github.com/ErikEJ/SqlServer.Rules/tree/master/docs).
 
+### EditorConfig severity
+
+The analyzer discovers per-rule severity settings from the `.editorconfig` applicable to each SQL file:
+
+```ini
+[*.sql]
+sqlserver_rules.srd0006.severity = none
+sqlserver_rules.srn0007.severity = error
+```
+
+Supported values are `none`, `warning` and `error`. The VS Code `rules` setting takes precedence over EditorConfig. Native SQL Project builds do not consume these severity settings for either Microsoft or SqlServer.Rules rules; configure native project rule settings or run the CLI with `--editorconfig` in CI for the SqlServer.Rules severity policy.
+
 ## Settings
 
 | Setting | Default | Description |

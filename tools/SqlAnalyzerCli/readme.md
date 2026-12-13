@@ -74,6 +74,16 @@ tsqlanalyze -i C:\scripts\database.dacpac --editorconfig C:\config\.editorconfig
 
 Only `[*.sql]` sections in the selected file are used. Relative policy and exceptions paths for rule SRD0097 are resolved from that file's directory.
 
+Set per-rule severity for SqlServer.Rules in the matching `.editorconfig` section:
+
+```ini
+[*.sql]
+sqlserver_rules.srd0006.severity = none
+sqlserver_rules.srn0007.severity = error
+```
+
+Supported values are `none`, `warning` and `error`. Normal analysis discovers settings per source file; `--editorconfig` applies the selected file's `[*.sql]` settings analysis-wide. Explicit `--rules` overrides take precedence, including `+!` promotion to error. Native DacFx SQL Project builds do not consume these severity settings for either Microsoft or SqlServer.Rules rules. Configure native project rule settings as needed, or run the CLI with `--editorconfig` in CI to enforce the SqlServer.Rules severity policy.
+
 For SRD0097 policy and exceptions settings, see the [rule documentation](https://github.com/ErikEJ/SqlServer.Rules/blob/master/docs/Design/SRD0097.md).
 
 ## SARIF output

@@ -209,7 +209,10 @@ internal sealed class AnalyzerUtilities : IDisposable
                 helpLink = parsedHelpLink;
             }
 
-            diagnostics.Add(new SqlAnalyzerDiagnosticInfo(range, message, errorCode, helpLink));
+            var severity = string.Equals(problem.Severity, "Error", StringComparison.OrdinalIgnoreCase)
+                ? DiagnosticSeverity.Error
+                : DiagnosticSeverity.Warning;
+            diagnostics.Add(new SqlAnalyzerDiagnosticInfo(range, message, errorCode, helpLink, severity));
         }
 
         return diagnostics;

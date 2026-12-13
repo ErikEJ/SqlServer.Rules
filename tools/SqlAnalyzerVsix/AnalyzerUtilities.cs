@@ -220,7 +220,10 @@ internal sealed class AnalyzerUtilities : IDisposable
                 helpLink = parsedHelpLink;
             }
 
-            diagnostics.Add(new SqlAnalyzerDiagnosticInfo(range, message, errorCode, helpLink));
+            var severity = string.Equals(problem.Severity, "Error", StringComparison.OrdinalIgnoreCase)
+                ? DiagnosticSeverity.Error
+                : DiagnosticSeverity.Warning;
+            diagnostics.Add(new SqlAnalyzerDiagnosticInfo(range, message, errorCode, helpLink, severity));
         }
 
         return diagnostics;
@@ -411,7 +414,7 @@ internal sealed class AnalyzerUtilities : IDisposable
             yield return new DocumentDiagnostic(new TextRange(document, startindex, endIndex - startindex), diagnostic.Message)
             {
                 ErrorCode = diagnostic.ErrorCode,
-                Severity = DiagnosticSeverity.Warning,
+                Severity = diagnostic.Severity,
                 ProviderName = Strings.AnalyzerWindowName,
                 HelpLink = diagnostic.HelpLink?.ToString(),
             };
@@ -431,7 +434,7 @@ internal sealed class AnalyzerUtilities : IDisposable
             yield return new DocumentDiagnostic(fileUri, diagnostic.Range, diagnostic.Message)
             {
                 ErrorCode = diagnostic.ErrorCode,
-                Severity = DiagnosticSeverity.Warning,
+                Severity = diagnostic.Severity,
                 ProviderName = Strings.AnalyzerWindowName,
                 HelpLink = diagnostic.HelpLink?.ToString(),
             };

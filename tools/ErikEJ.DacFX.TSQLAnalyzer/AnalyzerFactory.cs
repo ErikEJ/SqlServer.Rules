@@ -17,6 +17,7 @@ public class AnalyzerFactory
     private readonly HashSet<string> ignoredRuleSets = new();
     private readonly AnalyzerOptions request;
     private Dictionary<string, string> files = [];
+    private RuleSeverityConfiguration? severityConfiguration;
 
     public AnalyzerFactory(AnalyzerOptions analyzerOptions)
     {
@@ -57,6 +58,13 @@ public class AnalyzerFactory
         var service = factory.CreateAnalysisService(model, settings);
 
         ConfigureEditorConfig(service, request.EditorConfigPath);
+        severityConfiguration = RuleSeverityConfiguration.Load(
+            request.EditorConfigPath,
+            files.Keys
+                .Where(path => Path.GetExtension(path).Equals(".sql", StringComparison.OrdinalIgnoreCase))
+                .Concat(string.IsNullOrWhiteSpace(request.ScriptPath) ? [] : [request.ScriptPath]),
+            service.GetRules().Select(rule => rule.RuleId),
+            request.Rules);
         DisableIgnoredRules(service);
 
         service.SetProblemSuppressor(IsSuppressed);
@@ -68,6 +76,7 @@ public class AnalyzerFactory
             throw new ArgumentException("Analysis failed");
         }
 
+        severityConfiguration.Apply(analysisResult.Problems);
         result.Result = analysisResult;
         result.Problems = analysisResult.Problems;
 
@@ -269,6 +278,7 @@ public class AnalyzerFactory
                 ZipFile.ExtractToDirectory(zipFile, targetDirectory);
 
                 files = sqlFileCollector.ProcessList([targetDirectory]);
+                this.files = files;
 
                 AddFilesToModel(result, model, files);
             }
@@ -440,7 +450,9 @@ public class AnalyzerFactory
             return true;
         }
 
-        return false;
+        return severityConfiguration?.Suppresses(
+            ruleId,
+            context.ModelElement?.GetSourceInformation()?.SourceName) == true;
     }
 
     private void BuildRuleLists(string rulesExpression)

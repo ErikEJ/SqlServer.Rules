@@ -1,3 +1,5 @@
+using System;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -24,6 +26,33 @@ public class AnalyzerToolsTests
         Assert.IsFalse(string.IsNullOrWhiteSpace(problem.Message));
         Assert.IsFalse(string.IsNullOrWhiteSpace(problem.Severity));
         Assert.IsFalse(string.IsNullOrWhiteSpace(problem.HelpLink));
+    }
+
+    [TestMethod]
+    public async Task DiscoversSeverityPolicyFromOptionalSourcePath()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "McpEditorConfig-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var sourcePath = Path.Combine(directory, "Source.sql");
+            await File.WriteAllTextAsync(sourcePath, "CREATE PROCEDURE dbo.TestProc AS SELECT * FROM sys.objects;");
+            await File.WriteAllTextAsync(
+                Path.Combine(directory, ".editorconfig"),
+                "root = true\n[*.sql]\nsqlserver_rules.srd0006.severity = error\n");
+
+            var response = await AnalyzerTools.FindSqlScriptProblems(
+                "CREATE PROCEDURE dbo.TestProc AS SELECT * FROM sys.objects;",
+                sourcePath);
+
+            Assert.AreEqual("success", response.Status, response.Error);
+            Assert.IsNotNull(response.Problems);
+            Assert.AreEqual("Error", response.Problems.Single(problem => problem.Rule == "SqlServer.Rules.SRD0006").Severity);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
     }
 
     [TestMethod]

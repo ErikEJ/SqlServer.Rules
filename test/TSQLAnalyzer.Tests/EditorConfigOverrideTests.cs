@@ -107,6 +107,94 @@ public class EditorConfigOverrideTests
     }
 
     [TestMethod]
+    public void PerRuleSeverityIsDiscoveredAndExplicitRuleOverridesTakePrecedence()
+    {
+        const string selectStar = "CREATE PROCEDURE dbo.TestProc AS SELECT * FROM sys.objects;";
+        File.WriteAllText(sqlPath, selectStar);
+        var sourceConfig = Path.Combine(Path.GetDirectoryName(sqlPath)!, ".editorconfig");
+        File.WriteAllText(sourceConfig, "root = true\n[*.sql]\nsqlserver_rules.srd0006.severity = none\n");
+
+        var result = new AnalyzerFactory(new AnalyzerOptions { Scripts = [sqlPath] }).Analyze();
+        Assert.IsFalse(result.Problems.Any(problem => problem.RuleId == "SqlServer.Rules.SRD0006"));
+
+        File.WriteAllText(sourceConfig, "root = true\n[*.sql]\nsqlserver_rules.srd0006.severity = error\n");
+        result = new AnalyzerFactory(new AnalyzerOptions { Scripts = [sqlPath] }).Analyze();
+        Assert.AreEqual(
+            Microsoft.SqlServer.Dac.CodeAnalysis.SqlRuleProblemSeverity.Error,
+            result.Problems.Single(problem => problem.RuleId == "SqlServer.Rules.SRD0006").Severity);
+
+        File.WriteAllText(sourceConfig, "root = true\n[*.sql]\nsqlserver_rules.srd0006.severity = warning\n");
+        result = new AnalyzerFactory(new AnalyzerOptions { Scripts = [sqlPath] }).Analyze();
+        Assert.AreEqual(
+            Microsoft.SqlServer.Dac.CodeAnalysis.SqlRuleProblemSeverity.Warning,
+            result.Problems.Single(problem => problem.RuleId == "SqlServer.Rules.SRD0006").Severity);
+
+        File.WriteAllText(sourceConfig, "root = true\n[*.sql]\nsqlserver_rules.srd0006.severity = none\n");
+        result = new AnalyzerFactory(new AnalyzerOptions
+        {
+            Scripts = [sqlPath],
+            Rules = "Rules:+!SqlServer.Rules.SRD0006",
+        }).Analyze();
+        Assert.AreEqual(
+            Microsoft.SqlServer.Dac.CodeAnalysis.SqlRuleProblemSeverity.Error,
+            result.Problems.Single(problem => problem.RuleId == "SqlServer.Rules.SRD0006").Severity);
+
+        result = new AnalyzerFactory(new AnalyzerOptions
+        {
+            Scripts = [sqlPath],
+            Rules = "Rules:+!SqlServer.Rules.SRD*",
+        }).Analyze();
+        Assert.AreEqual(
+            Microsoft.SqlServer.Dac.CodeAnalysis.SqlRuleProblemSeverity.Error,
+            result.Problems.Single(problem => problem.RuleId == "SqlServer.Rules.SRD0006").Severity);
+
+        File.WriteAllText(configPath, "root = true\n[*.sql]\nsqlserver_rules.srd0006.severity = error\n");
+        result = new AnalyzerFactory(new AnalyzerOptions
+        {
+            Script = selectStar,
+            EditorConfigPath = configPath,
+        }).Analyze();
+        Assert.AreEqual(
+            Microsoft.SqlServer.Dac.CodeAnalysis.SqlRuleProblemSeverity.Error,
+            result.Problems.Single(problem => problem.RuleId == "SqlServer.Rules.SRD0006").Severity);
+    }
+
+    [TestMethod]
+    public void PerRuleSeverityUnsetFallsBackToDefault()
+    {
+        var sourceDirectory = Path.GetDirectoryName(sqlPath)!;
+        var nestedDirectory = Path.Combine(sourceDirectory, "nested");
+        Directory.CreateDirectory(nestedDirectory);
+        var nestedPath = Path.Combine(nestedDirectory, "Sample.sql");
+        File.WriteAllText(nestedPath, "CREATE PROCEDURE dbo.TestProc AS SELECT * FROM sys.objects;");
+        File.WriteAllText(
+            Path.Combine(sourceDirectory, ".editorconfig"),
+            "root = true\n[*.sql]\nsqlserver_rules.srd0006.severity = error\n");
+        File.WriteAllText(
+            Path.Combine(nestedDirectory, ".editorconfig"),
+            "[*.sql]\nsqlserver_rules.srd0006.severity = unset\n");
+
+        var result = new AnalyzerFactory(new AnalyzerOptions { Scripts = [nestedPath] }).Analyze();
+        Assert.AreEqual(
+            Microsoft.SqlServer.Dac.CodeAnalysis.SqlRuleProblemSeverity.Warning,
+            result.Problems.Single(problem => problem.RuleId == "SqlServer.Rules.SRD0006").Severity);
+    }
+
+    [TestMethod]
+    public void InvalidRuleSeverityIsRejected()
+    {
+        const string selectStar = "CREATE PROCEDURE dbo.TestProc AS SELECT * FROM sys.objects;";
+        File.WriteAllText(sqlPath, selectStar);
+        File.WriteAllText(
+            Path.Combine(Path.GetDirectoryName(sqlPath)!, ".editorconfig"),
+            "root = true\n[*.sql]\nsqlserver_rules.srd0006.severity = critical\n");
+
+        var exception = Assert.Throws<ArgumentException>(
+            () => new AnalyzerFactory(new AnalyzerOptions { Scripts = [sqlPath] }).Analyze());
+        StringAssert.Contains(exception.Message, "expected none, warning or error", StringComparison.Ordinal);
+    }
+
+    [TestMethod]
     public void ServerUsesConfigAndReloadsChangesBetweenRequests()
     {
         var request = new ServerRequest { Id = "1", Command = "analyze", Content = Sql, EditorConfigPath = configPath };

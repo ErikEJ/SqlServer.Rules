@@ -1,6 +1,6 @@
 # Proposal: Shared EditorConfig policy for SQL analysis
 
-Status: design proposal, not implemented. See [issue #851](https://github.com/ErikEJ/SqlServer.Rules/issues/851).
+Status: implemented for the CLI, MCP server and analyzer-backed live tools. Native SQL Project builds remain subject to the limitations below. See [issue #851](https://github.com/ErikEJ/SqlServer.Rules/issues/851).
 
 ## Goal
 
@@ -36,7 +36,7 @@ An explicit EditorConfig path selects the EditorConfig source; it does not outra
 
 ## SQL Projects and Microsoft rules
 
-Microsoft's DacFx rules **do not read this EditorConfig policy during native SQL Project builds in CI**. Installing a live analyzer does not change that. Continue configuring Microsoft rules with the project's native rule settings unless a build integration explicitly translates the shared policy. Do not imply that the approximately 15 Microsoft rules and the much larger SqlServer.Rules set have identical native support.
+Native DacFx SQL Project builds **do not read these per-rule severity settings for either Microsoft or SqlServer.Rules rules in CI**. Installing a live analyzer does not change that. Continue configuring rules with the project's native rule settings unless a build integration explicitly translates the shared policy. Do not imply that the approximately 15 Microsoft rules and the much larger SqlServer.Rules set have identical native support.
 
 Investigate an opt-in build integration that resolves the policy and translates representable settings into the native rule configuration before DacFx analysis. Apply explicit project settings on top. Verify the supported properties and severity mapping separately for Microsoft.Build.Sql, MSBuild.Sdk.SqlProj and classic SSDT; do not assume the same integration works in all three.
 

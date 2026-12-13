@@ -36,7 +36,7 @@ namespace SqlAnalyzerSsms.Linter.Tagging
             RuleId = violation.ErrorCode;
             Message = violation.Message;
             DocumentationLink = violation.HelpLink?.ToString();
-            Severity = DiagnosticSeverity.Warning;
+            Severity = violation.Severity;
 
             // Calculate span from line/column
             ITextSnapshotLine line = snapshot.GetLineFromLineNumber(Math.Min(violation.Range.StartLine, snapshot.LineCount - 1));

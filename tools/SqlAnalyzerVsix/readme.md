@@ -57,7 +57,17 @@ The extension also adds a menu item under `Tools` to run the T-SQL Analyzer agai
 
 ### EditorConfig
 
-Set **EditorConfig path** in Tools/Options to the full path of an EditorConfig file to use it explicitly for analysis, including scripts in SQL projects. Leave the setting empty to use normal EditorConfig discovery. The CLI must support explicit EditorConfig overrides; if it does not, update the T-SQL Analyzer CLI. Configuration errors are reported in the Output window; previous findings remain until analysis succeeds.
+Set **EditorConfig path** in Tools/Options to the full path of an EditorConfig file to use it explicitly for analysis, including scripts in SQL projects. Leave the setting empty to use normal EditorConfig discovery.
+
+Use per-rule severity settings for SqlServer.Rules in the matching section:
+
+```ini
+[*.sql]
+sqlserver_rules.srd0006.severity = none
+sqlserver_rules.srn0007.severity = error
+```
+
+Supported values are `none`, `warning` and `error`. Project rule settings take precedence for project scripts; explicit rule overrides take precedence over EditorConfig. Native SQL Project builds do not consume these severity settings for either Microsoft or SqlServer.Rules rules. Configure native project rule settings as needed, or run the CLI with `--editorconfig` in CI to enforce the SqlServer.Rules severity policy. Configuration errors are reported in the Output window; previous findings remain until analysis succeeds.
 
 ### Analysis Errors
 

@@ -15,15 +15,27 @@ public class SqlAnalyzerDiagnosticInfo
     /// <param name="message">Message to be presented with the diagnostic.</param>
     /// <param name="errorCode">Unique error code of this type of diagnostic.</param>
     /// <param name="helpLink">Help URL</param>
-    public SqlAnalyzerDiagnosticInfo(Range range, string message, string errorCode, Uri? helpLink)
+    /// <param name="severity">Diagnostic severity.</param>
+    public SqlAnalyzerDiagnosticInfo(
+        Range range,
+        string message,
+        string errorCode,
+        Uri? helpLink,
+        DiagnosticSeverity severity = DiagnosticSeverity.Warning)
     {
         this.Range = range;
         this.Message = message;
         this.ErrorCode = errorCode;
         this.HelpLink = helpLink;
+        this.Severity = severity;
     }
 
     public Uri? HelpLink { get; set; }
+
+    /// <summary>
+    /// Gets the severity of the diagnostic.
+    /// </summary>
+    public DiagnosticSeverity Severity { get; }
 
     /// <summary>
     /// Gets the range of the diagnostic.
