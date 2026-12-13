@@ -21,6 +21,8 @@ namespace SqlAnalyzer;
 /// </summary>
 internal sealed class AnalyzerUtilities : IDisposable
 {
+    private const int MaximumAutomaticAnalysisLength = 1_048_576;
+
     private static readonly JsonSerializerOptions JsonSerializerOptions = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -61,10 +63,19 @@ internal sealed class AnalyzerUtilities : IDisposable
     /// <returns>an enumeration of <see cref="DocumentDiagnostic"/> entries for warnings in the SQL file.</returns>
     public async Task<IEnumerable<DocumentDiagnostic>> RunAnalyzerOnDocumentAsync(ITextDocumentSnapshot textDocument, string? rules, string? sqlVersion, string? additionalAnalyzers, string? editorConfigPath, Func<IList<ServerError>, Task> reportErrorsAsync, CancellationToken cancellationToken)
     {
-        if (textDocument.Length > 8192)
+        if (textDocument.Length > MaximumAutomaticAnalysisLength)
         {
-            // SQL analyzer has issues processing very large files.
-            return Array.Empty<DocumentDiagnostic>();
+            return
+            [
+                new DocumentDiagnostic(
+                    new TextRange(textDocument, 0, 1),
+                    $"Automatic T-SQL analysis was skipped because the document exceeds {MaximumAutomaticAnalysisLength:N0} characters. Save the file and use Tools > Run T-SQL Analyzer to analyze it.")
+                {
+                    ErrorCode = "TSQLAnalyzer001",
+                    Severity = DiagnosticSeverity.Warning,
+                    ProviderName = Strings.AnalyzerWindowName,
+                },
+            ];
         }
 
         var content = textDocument.Text.CopyToString();
