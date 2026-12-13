@@ -135,6 +135,11 @@ internal sealed class RuleSeverityConfiguration
         string fullPath;
         try
         {
+            if (!Path.GetExtension(sourcePath).Equals(".sql", StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
             fullPath = Path.GetFullPath(sourcePath);
         }
         catch (Exception exception) when (exception is ArgumentException or IOException or NotSupportedException)
@@ -167,6 +172,12 @@ internal sealed class RuleSeverityConfiguration
         string fullPath;
         try
         {
+            if (!Path.GetExtension(sourcePath).Equals(".sql", StringComparison.OrdinalIgnoreCase))
+            {
+                setting = default;
+                return false;
+            }
+
             fullPath = Path.GetFullPath(sourcePath);
         }
         catch (Exception exception) when (exception is ArgumentException or IOException or NotSupportedException)
