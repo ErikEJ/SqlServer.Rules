@@ -61,7 +61,7 @@ internal sealed class AnalyzerUtilities : IDisposable
     /// <returns>an enumeration of <see cref="DocumentDiagnostic"/> entries for warnings in the SQL file.</returns>
     public async Task<IEnumerable<DocumentDiagnostic>> RunAnalyzerOnDocumentAsync(ITextDocumentSnapshot textDocument, string? rules, string? sqlVersion, string? additionalAnalyzers, string? editorConfigPath, Func<IList<ServerError>, Task> reportErrorsAsync, CancellationToken cancellationToken)
     {
-        if (textDocument.Length > 8192)
+        if (textDocument.Length > 1_048_576)
         {
             // SQL analyzer has issues processing very large files.
             return Array.Empty<DocumentDiagnostic>();

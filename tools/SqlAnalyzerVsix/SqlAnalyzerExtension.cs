@@ -34,8 +34,7 @@ public class SqlAnalyzerExtension : Extension
             ActivationConstraint.ActiveProjectCapability(ProjectCapability.Custom(MicrosoftBuildSqlCapability)), // Microsoft.Build.Sql
             ActivationConstraint.ActiveProjectBuildProperty("DSP", ".*"),
             ActivationConstraint.EditorContentType("SQL"),
-            ActivationConstraint.EditorContentType("SQL Server Tools"),
-            ActivationConstraint.ClientContext(ClientContextKey.Shell.ActiveEditorFileName, @"(?i)\.sql$")),
+            ActivationConstraint.EditorContentType("SQL Server Tools")),
     };
 
     /// <inheritdoc />
