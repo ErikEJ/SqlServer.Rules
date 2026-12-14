@@ -1,4 +1,4 @@
-﻿<Project Sdk="MSBuild.Sdk.SqlProj/4.4.0">
+﻿<Project Sdk="MSBuild.Sdk.SqlProj/5.0.0">
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
         <SqlServerVersion>Sql160</SqlServerVersion>
