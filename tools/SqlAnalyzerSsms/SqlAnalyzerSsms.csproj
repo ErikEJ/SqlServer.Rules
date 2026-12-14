@@ -33,7 +33,7 @@
     </PackageReference>
     <PackageReference Include="MessagePack" Version="2.5.307" />
     <PackageReference Include="Microsoft.VisualStudio.SDK" Version="17.14.40265" ExcludeAssets="runtime" />
-    <PackageReference Include="Microsoft.VSSDK.BuildTools" Version="18.12.1606">
+    <PackageReference Include="Microsoft.VSSDK.BuildTools" Version="18.13.1091">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
