@@ -11,6 +11,8 @@ Catch T-SQL design, naming, and performance issues as you type, when you build, 
 
 **Try before you install!** [Open the demo web app][demo] and paste a T-SQL script to see the analysis findings. No installation required; scripts are analyzed only, never executed or stored.
 
+**Overview page** Get an overview of your possibilities [on this web page](https://erikej.github.io/SqlServer.Rules/)
+
 **You don't need a SQL Database project to get started** - the live analyzers work with standalone SQL scripts too. All tools use the same core [rule set](docs/readme.md).
 
 ## Choose how you work
