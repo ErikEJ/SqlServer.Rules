@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Catch T-SQL design, naming, and performance issues as you type, when you build, or from the command line.">
+  <title>T-SQL Analyzer &amp; SQL Server Rules</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #17233c; background: #f7f9fd; }
+    * { box-sizing: border-box; }
+    body { margin: 0; line-height: 1.6; }
+    a { color: #0756b5; }
+    a:hover { color: #003b82; }
+    a:focus-visible { outline: 3px solid #e8a739; outline-offset: 3px; }
+    .wrap { width: min(1120px, calc(100% - 3rem)); margin: 0 auto; }
+    header { background: #101f3c; color: #fff; }
+    nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 0; }
+    nav a { color: #fff; text-decoration: none; }
+    nav a:hover { color: #c9e5ff; }
+    .brand { font-weight: 750; letter-spacing: -.02em; }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 1.25rem; font-size: .92rem; }
+    .hero { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 3rem; padding: 4.5rem 0 5rem; }
+    .eyebrow { color: #91d6ff; font-size: .8rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: .6rem 0 1rem; font-size: clamp(2.5rem, 5vw, 4rem); line-height: 1.08; letter-spacing: -.045em; }
+    .hero p { max-width: 38rem; color: #d3def0; font-size: 1.12rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.75rem; }
+    .button { display: inline-block; padding: .7rem 1.15rem; border: 1px solid transparent; border-radius: .5rem; background: #70ceff; color: #10233e; font-weight: 700; text-decoration: none; }
+    .button:hover { background: #b0e5ff; color: #10233e; }
+    .button.secondary { border-color: #9ab0ce; background: transparent; color: #fff; }
+    .button.secondary:hover { background: #263b5b; }
+    .screenshot { margin: 0; }
+    .screenshot img { display: block; width: 100%; height: auto; border: 1px solid #53627a; border-radius: .75rem; box-shadow: 0 1.5rem 3rem #07132770; }
+    .screenshot figcaption { margin-top: .75rem; color: #c8d7e9; font-size: .85rem; }
+    main section { padding: 4.5rem 0; }
+    h2 { margin: 0 0 .75rem; font-size: clamp(1.8rem, 3vw, 2.5rem); line-height: 1.2; letter-spacing: -.03em; }
+    .intro { max-width: 44rem; margin: 0 0 2rem; color: #4a5971; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+    .card { padding: 1.5rem; border: 1px solid #dce4ef; border-radius: .75rem; background: #fff; }
+    .card h3 { margin: 0 0 .5rem; font-size: 1.1rem; }
+    .card p { margin: 0 0 1rem; color: #4a5971; }
+    .card a { font-weight: 650; }
+    .benefits { background: #eaf2fc; }
+    .benefits .card { background: transparent; border-color: #cdddf0; }
+    .cta { padding: 2rem; border-radius: 1rem; background: #101f3c; color: #fff; }
+    .cta p { max-width: 45rem; color: #d3def0; }
+    footer { padding: 1.5rem 0 2.5rem; border-top: 1px solid #dce4ef; color: #4a5971; font-size: .9rem; }
+    footer a { margin-right: 1rem; }
+    @media (max-width: 800px) {
+      .hero { grid-template-columns: 1fr; gap: 2rem; padding: 3rem 0; }
+      .grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 520px) {
+      .wrap { width: min(100% - 2rem, 1120px); }
+      .grid { grid-template-columns: 1fr; }
+      main section { padding: 3rem 0; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <nav class="wrap" aria-label="Main navigation">
+      <a class="brand" href="#top">T-SQL Analyzer</a>
+      <div class="nav-links">
+        <a href="#features">Why use it</a>
+        <a href="#get-started">Get started</a>
+        <a href="https://github.com/ErikEJ/SqlServer.Rules">GitHub</a>
+      </div>
+    </nav>
+    <div class="wrap hero" id="top">
+      <div>
+        <div class="eyebrow">T-SQL Analyzer &amp; SQL Server Rules</div>
+        <h1>Better SQL starts before the build.</h1>
+        <p>Catch design, naming, and performance issues as you type, when you build, or from the command line. More than 140 best-practice rules for SQL Server and Azure SQL.</p>
+        <div class="actions">
+          <a class="button" href="https://tsqlrules.proudpebble-52b04c81.swedencentral.azurecontainerapps.io/">Try the live demo</a>
+          <a class="button secondary" href="#get-started">Choose your tool</a>
+        </div>
+      </div>
+      <figure class="screenshot">
+        <img src="vscode-extension/images/screenshot.png" alt="T-SQL Analyzer showing SQL diagnostics in Visual Studio Code">
+        <figcaption>Live diagnostics in Visual Studio Code</figcaption>
+      </figure>
+    </div>
+  </header>
+
+  <main>
+    <section class="benefits" id="features">
+      <div class="wrap">
+        <h2>Find issues earlier</h2>
+        <p class="intro">Bring consistent SQL analysis into the workflow you already use, from a standalone script to a database project.</p>
+        <div class="grid">
+          <article class="card">
+            <h3>Feedback while you edit</h3>
+            <p>See findings in your editor without waiting for a build. A SQL Database project is not required.</p>
+          </article>
+          <article class="card">
+            <h3>Rules that fit your team</h3>
+            <p>Explore design, naming, and performance rules. Disable rules or promote selected warnings to errors.</p>
+            <a href="https://github.com/ErikEJ/SqlServer.Rules/blob/master/docs/readme.md">Browse the rule catalogue &rarr;</a>
+          </article>
+          <article class="card">
+            <h3>From local work to CI</h3>
+            <p>Analyze SQL Database projects during builds, or use the CLI with scripts, folders, DACPACs, and live databases.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="get-started">
+      <div class="wrap">
+        <h2>Choose how you work</h2>
+        <p class="intro">Start with your favorite editor, add checks to your build, or automate analysis from the command line.</p>
+        <div class="grid">
+          <article class="card">
+            <h3>Visual Studio</h3>
+            <p>Get live feedback in the Error List as you edit SQL scripts.</p>
+            <a href="https://marketplace.visualstudio.com/items?itemName=ErikEJ.TSqlAnalyzer">Install the extension &rarr;</a>
+          </article>
+          <article class="card">
+            <h3>SQL Server Management Studio</h3>
+            <p>Find SQL issues while working in SSMS.</p>
+            <a href="https://ssmsgallery.azurewebsites.net/extension/TSqlAnalyzerSsms.f1322c34-dfaa-4842-8933-b439626da91d">Install the extension &rarr;</a>
+          </article>
+          <article class="card">
+            <h3>Visual Studio Code</h3>
+            <p>See live squiggles and diagnostics in your SQL files.</p>
+            <a href="https://marketplace.visualstudio.com/items?itemName=ErikEJ.tsqlanalyzerextension">Install the extension &rarr;</a>
+          </article>
+          <article class="card">
+            <h3>SQL Database projects</h3>
+            <p>Check your SQL project during local and CI builds.</p>
+            <a href="https://github.com/ErikEJ/SqlServer.Rules#check-rules-during-project-builds">Set up build-time analysis &rarr;</a>
+          </article>
+          <article class="card">
+            <h3>Command line</h3>
+            <p>Analyze SQL and export results for your workflow.</p>
+            <a href="https://github.com/ErikEJ/SqlServer.Rules#analyze-from-the-command-line">Get started with the CLI &rarr;</a>
+          </article>
+          <article class="card">
+            <h3>GitHub Copilot</h3>
+            <p>Use the MCP server to analyze SQL with GitHub Copilot Chat.</p>
+            <a href="https://github.com/ErikEJ/SqlServer.Rules#use-with-github-copilot">Explore MCP integration &rarr;</a>
+          </article>
+        </div>
+        <p>Editor extensions and the CLI require the <a href="https://dotnet.microsoft.com/download/dotnet/10.0">.NET 10 SDK</a> or later. See the <a href="https://github.com/ErikEJ/SqlServer.Rules">project README</a> for setup details.</p>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <div class="cta">
+          <h2>See your SQL in a new light</h2>
+          <p>Paste a script into the demo to explore its findings. No installation required; scripts are analyzed only, never executed or stored.</p>
+          <a class="button" href="https://tsqlrules.proudpebble-52b04c81.swedencentral.azurecontainerapps.io/">Open the demo</a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <a href="https://github.com/ErikEJ/SqlServer.Rules">GitHub</a>
+      <a href="https://github.com/ErikEJ/SqlServer.Rules/blob/master/docs/readme.md">Rule catalogue</a>
+      <a href="https://github.com/sponsors/ErikEJ">Sponsor</a>
+    </div>
+  </footer>
+</body>
+</html>
