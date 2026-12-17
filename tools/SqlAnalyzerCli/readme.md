@@ -130,6 +130,18 @@ tsqlanalyze -i src/Database --baseline baseline.json --update-baseline
 tsqlanalyze -i src/Database --baseline baseline.json
 ```
 
+## Model errors
+
+Model errors fail the command by default, even when rules are evaluated and their findings are covered by a baseline. To keep specific model errors from affecting the exit code, pass their codes to `-e` (or `--ignore-model-error`):
+
+```bash
+tsqlanalyze -n -i src/Database --baseline baseline.json -e SQL70590 -o result.sarif
+# Multiple codes can be separated by commas:
+tsqlanalyze -n -i src/Database -e SQL70590,SQL46010
+```
+
+Ignored errors are still displayed as warnings. Analysis may be incomplete, so review them carefully. Other model errors, analysis failures, and rule findings not covered by the baseline still fail the command. Model errors are not part of the baseline; the `.errors.txt` report still contains them.
+
 ## Sample output
 
 The tool will output a summary of the rules that were violated, and the line numbers where the violations occurred.

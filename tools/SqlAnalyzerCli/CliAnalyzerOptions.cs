@@ -43,6 +43,13 @@ internal sealed class CliAnalyzerOptions
     public bool NoLogo { get; set; }
 
     [Option(
+        'e',
+        longName: "ignore-model-error",
+        Required = false,
+        HelpText = "Comma-separated model error codes that do not affect the exit code, e.g. SQL70590,SQL46010")]
+    public string? IgnoredModelErrors { get; set; }
+
+    [Option(
         'f',
         longName: "format",
         Required = false,

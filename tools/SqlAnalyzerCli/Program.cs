@@ -75,7 +75,11 @@ internal static class Program
                     res = Run(options, args);
                 }
             })
-          .WithNotParsed(errs => DisplayHelp(parserResult, errs));
+          .WithNotParsed(errs =>
+            {
+                DisplayHelp(parserResult, errs);
+                res = errs.Any(e => e.Tag == ErrorType.HelpRequestedError || e.Tag == ErrorType.HelpVerbRequestedError) ? 0 : 1;
+            });
 
         if (parserResult.Value?.ServerMode == true)
         {
@@ -99,6 +103,29 @@ internal static class Program
         if (!options.NoLogo)
         {
             DisplayHeader(options);
+        }
+
+        var ignoredModelErrors = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (options.IgnoredModelErrors == null && args.LastOrDefault() is "-e" or "--ignore-model-error")
+        {
+            DisplayService.Error("The model error option requires a code, such as SQL70590.");
+            return 1;
+        }
+
+        if (options.IgnoredModelErrors != null)
+        {
+            foreach (var code in options.IgnoredModelErrors.Split(',', StringSplitOptions.TrimEntries))
+            {
+                if (!code.StartsWith("SQL", StringComparison.OrdinalIgnoreCase)
+                    || code.Length == 3
+                    || !code.Skip(3).All(char.IsAsciiDigit))
+                {
+                    DisplayService.Error("Invalid model error code. Use comma-separated codes such as SQL70590,SQL46010.");
+                    return 1;
+                }
+
+                ignoredModelErrors.Add(code);
+            }
         }
 
         SqlConnectionStringBuilder? sqlConnectionStringBuilder = null;
@@ -278,16 +305,34 @@ internal static class Program
             }
         }
 
-        if (result.ModelErrors.Count > 0)
+        foreach (var (fileName, exception) in result.ModelErrors)
         {
-            hadErrors = true;
-            foreach (var dex in result.ModelErrors)
+            if (exception.Messages.Count == 0)
             {
-                DisplayService.Error(dex.Value.Format(dex.Key));
+                hadErrors = true;
+                DisplayService.Error($"{fileName}: {exception.Message}");
+                continue;
+            }
+
+            foreach (var modelError in exception.Messages)
+            {
+                var code = $"{modelError.Prefix}{modelError.Number}";
+                var message = $"{fileName}(1,1): {code}: {modelError.Message}";
+                if (ignoredModelErrors.Contains(code))
+                {
+                    DisplayService.MarkupLine(
+                        () => DisplayService.Markup("warning:", Color.Yellow),
+                        () => DisplayService.Markup($"{message} (ignored for exit code; analysis may be incomplete)", Decoration.None));
+                }
+                else
+                {
+                    hadErrors = true;
+                    DisplayService.Error(message);
+                }
             }
         }
 
-        return hadErrors ? 1 : 0;
+        return hadErrors || !result.Result.AnalysisSucceeded ? 1 : 0;
     }
 
     private static void DisplayHeader(CliAnalyzerOptions options)
@@ -333,6 +378,9 @@ internal static class Program
             h.AddPostOptionsLine("## Accept the current problems in a baseline, then report only new problems");
             h.AddPostOptionsLine("tsqlanalyze -i C:\\scripts --baseline baseline.json --update-baseline");
             h.AddPostOptionsLine("tsqlanalyze -i C:\\scripts --baseline baseline.json");
+            h.AddPostOptionsLine(string.Empty);
+            h.AddPostOptionsLine("## Allow a specific model error without failing the exit code");
+            h.AddPostOptionsLine("tsqlanalyze -i C:\\scripts -e SQL70590");
             h.AddPostOptionsLine(string.Empty);
             h.AddPostOptionsLine("## Analyze a single file, and reformat (PREVIEW)");
             h.AddPostOptionsLine("tsqlanalyze -i C:\\scripts\\sproc.sql -f");
