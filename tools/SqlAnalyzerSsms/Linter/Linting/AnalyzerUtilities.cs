@@ -71,7 +71,7 @@ internal sealed class AnalyzerUtilities : IDisposable
             [
                 new SqlAnalyzerDiagnosticInfo(
                     new Microsoft.VisualStudio.RpcContracts.Utilities.Range(0, 0, 0, 1),
-                    $"Automatic T-SQL analysis was skipped because the document exceeds {MaximumAutomaticAnalysisLength:N0} characters. Save the file and use Tools > Run T-SQL Analyzer to analyze it.",
+                    $"Automatic T-SQL analysis was skipped because the document exceeds {MaximumAutomaticAnalysisLength:N0} characters.",
                     "TSQLAnalyzer001",
                     null),
             ];
