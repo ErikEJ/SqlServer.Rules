@@ -16,6 +16,8 @@ namespace SqlAnalyzerSsms.Linter.Linting;
 #pragma warning disable IDE1006 // Naming rule violation
 internal sealed class AnalyzerUtilities : IDisposable
 {
+    private const int MaximumAutomaticAnalysisLength = 1_048_576;
+
     private static readonly Lazy<AnalyzerUtilities> _instance =
             new(() => new AnalyzerUtilities(), LazyThreadSafetyMode.ExecutionAndPublication);
 
@@ -63,10 +65,16 @@ internal sealed class AnalyzerUtilities : IDisposable
             return [];
         }
 
-        if (text.Length > 8192)
+        if (text.Length > MaximumAutomaticAnalysisLength)
         {
-            // SQL analyzer has issues processing very large files.
-            return [];
+            return
+            [
+                new SqlAnalyzerDiagnosticInfo(
+                    new Microsoft.VisualStudio.RpcContracts.Utilities.Range(0, 0, 0, 1),
+                    $"Automatic T-SQL analysis was skipped because the document exceeds {MaximumAutomaticAnalysisLength:N0} characters. Save the file and use Tools > Run T-SQL Analyzer to analyze it.",
+                    "TSQLAnalyzer001",
+                    null),
+            ];
         }
 
         // Analyze the editor buffer content in-memory via server mode; no temp file is written.
@@ -224,16 +232,18 @@ internal sealed class AnalyzerUtilities : IDisposable
 
         ResetServerProcess();
 
-        var process = new Process();
-        process.StartInfo = new ProcessStartInfo
+        var process = new Process
         {
-            FileName = "dotnet",
-            Arguments = "tool exec ErikEJ.DacFX.TSQLAnalyzer.Cli --yes -- --server-mode",
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
+            StartInfo = new ProcessStartInfo
+            {
+                FileName = "dotnet",
+                Arguments = "tool exec ErikEJ.DacFX.TSQLAnalyzer.Cli --yes -- --server-mode",
+                RedirectStandardInput = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            },
         };
 
         try
