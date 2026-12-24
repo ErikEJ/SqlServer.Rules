@@ -237,15 +237,7 @@ public class AnalyzerFactory
 
     private TSqlModel GenerateTSqlModel(AnalyzerResult result)
     {
-        var options = new TSqlModelOptions
-        {
-            PageVerifyMode = PageVerifyMode.Checksum,
-            QueryStoreCaptureMode = QueryStoreCaptureMode.Auto,
-            QueryStoreDesiredState = QueryStoreDesiredState.ReadWrite,
-            TargetRecoveryTimePeriod = 60,
-        };
-
-        var model = new TSqlModel(request.SqlVersion, options);
+        var model = CreateModel();
 
         if (request.Scripts != null && request.Scripts.Count > 0 && request.ConnectionString == null)
         {
@@ -270,12 +262,12 @@ public class AnalyzerFactory
 
                 files = sqlFileCollector.ProcessList([targetDirectory]);
 
-                AddFilesToModel(result, model, files);
+                model = AddFilesToModel(result, model, files);
             }
             else
             {
                 this.files = files;
-                AddFilesToModel(result, model, files);
+                model = AddFilesToModel(result, model, files);
             }
         }
         else if (request.ConnectionString != null)
@@ -293,7 +285,18 @@ public class AnalyzerFactory
         return model;
     }
 
-    private static void AddFilesToModel(AnalyzerResult result, TSqlModel model, Dictionary<string, string> files)
+    private TSqlModel CreateModel()
+        => new(
+            request.SqlVersion,
+            new TSqlModelOptions
+            {
+                PageVerifyMode = PageVerifyMode.Checksum,
+                QueryStoreCaptureMode = QueryStoreCaptureMode.Auto,
+                QueryStoreDesiredState = QueryStoreDesiredState.ReadWrite,
+                TargetRecoveryTimePeriod = 60,
+            });
+
+    private TSqlModel AddFilesToModel(AnalyzerResult result, TSqlModel model, Dictionary<string, string> files)
     {
         if (files.Count == 0)
         {
@@ -302,21 +305,48 @@ public class AnalyzerFactory
 
         result.FileCount = files.Count;
 
-        foreach (var (fileName, fileContents) in files)
+        var failedFiles = new HashSet<string>();
+
+        while (true)
         {
-            var (contents, adjustments) = BatchWrapper.WrapWithAdjustments(fileContents);
-            if (adjustments.Count > 0)
+            var rebuild = false;
+
+            foreach (var (fileName, fileContents) in files)
             {
-                result.ColumnAdjustmentsByFile[fileName] = adjustments;
+                if (failedFiles.Contains(fileName))
+                {
+                    continue;
+                }
+
+                var (contents, adjustments) = BatchWrapper.WrapWithAdjustments(fileContents);
+                if (adjustments.Count > 0)
+                {
+                    result.ColumnAdjustmentsByFile[fileName] = adjustments;
+                }
+
+                try
+                {
+                    model.AddOrUpdateObjects(contents, fileName, new TSqlObjectOptions());
+                }
+                catch (DacModelException dex)
+                {
+                    result.ModelErrors.Add(fileName, dex);
+                    if (files.Count == 1)
+                    {
+                        continue;
+                    }
+
+                    failedFiles.Add(fileName);
+                    model.Dispose();
+                    model = CreateModel();
+                    rebuild = true;
+                    break;
+                }
             }
 
-            try
+            if (!rebuild)
             {
-                model.AddOrUpdateObjects(contents, fileName, new TSqlObjectOptions());
-            }
-            catch (DacModelException dex)
-            {
-                result.ModelErrors.Add(fileName, dex);
+                return model;
             }
         }
     }
