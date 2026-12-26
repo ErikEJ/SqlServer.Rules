@@ -89,6 +89,30 @@ public class CliModelErrorTests
     }
 
     [TestMethod]
+    public async Task FindingsInSeveralFilesWithIgnoredModelErrorsFailAndCanBeBaselined()
+    {
+        var scripts = Path.Combine(directory, "scripts");
+        var baselinePath = Path.Combine(directory, "baseline.json");
+        Directory.CreateDirectory(scripts);
+        foreach (var name in new[] { "one", "two" })
+        {
+            await File.WriteAllTextAsync(Path.Combine(scripts, name + ".sql"), $"SELECT * FROM dbo.{name} WHERE Id = @id;", new UTF8Encoding(true));
+        }
+
+        var result = await RunCli("-i", scripts, "-e", "SQL70590");
+        Assert.AreEqual(1, result.ExitCode, result.Output);
+        Assert.AreEqual(2, result.Output.Split("SqlServer.Rules.SRD0006").Length - 1, result.Output);
+        Assert.AreEqual(2, result.Output.Split("SQL70590").Length - 1, result.Output);
+
+        var update = await RunCli("-i", scripts, "-e", "SQL70590", "--baseline", baselinePath, "--update-baseline");
+        Assert.AreEqual(0, update.ExitCode, update.Output);
+        StringAssert.Contains(await File.ReadAllTextAsync(baselinePath), "two.sql", StringComparison.Ordinal);
+
+        var baselined = await RunCli("-i", scripts, "-e", "SQL70590", "--baseline", baselinePath);
+        Assert.AreEqual(0, baselined.ExitCode, baselined.Output);
+    }
+
+    [TestMethod]
     public async Task InvalidModelErrorCodesFail()
     {
         foreach (var value in new[] { "70590", "SQL", "SQL70590,", "SQL*" })

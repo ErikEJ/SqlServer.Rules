@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
+using System.Xml.Linq;
 using ErikEJ.DacFX.TSQLAnalyzer.Extensions;
 using ErikEJ.DacFX.TSQLAnalyzer.Services;
 using Microsoft.SqlServer.Dac;
@@ -17,6 +18,7 @@ public class AnalyzerFactory
     private readonly HashSet<string> ignoredRuleSets = new();
     private readonly AnalyzerOptions request;
     private Dictionary<string, string> files = [];
+    private Dictionary<string, string> filesWithModelErrors = [];
 
     public AnalyzerFactory(AnalyzerOptions analyzerOptions)
     {
@@ -46,49 +48,47 @@ public class AnalyzerFactory
             throw new ArgumentException("Model creation failed");
         }
 
-        var settings = new CodeAnalysisServiceSettings();
-
-        if (request.AdditionalAnalyzers?.Count > 0)
-        {
-            settings.AssemblyLookupPath = string.Join(';', request.AdditionalAnalyzers.Distinct());
-        }
-
-        var factory = new CodeAnalysisServiceFactory();
-        var service = factory.CreateAnalysisService(model, settings);
-
-        ConfigureEditorConfig(service, request.EditorConfigPath);
-        DisableIgnoredRules(service);
-
-        service.SetProblemSuppressor(IsSuppressed);
-
-        var analysisResult = service.Analyze(model);
-
-        if (analysisResult == null)
-        {
-            throw new ArgumentException("Analysis failed");
-        }
+        var (analysisResult, rules) = AnalyzeModel(model);
+        var problems = analysisResult.Problems.ToList();
+        var analysisErrors = analysisResult.GetAllErrors().ToList();
 
         result.Result = analysisResult;
-        result.Problems = analysisResult.Problems;
+        result.AnalysisSucceeded = analysisResult.AnalysisSucceeded;
+
+        foreach (var (fileName, contents) in filesWithModelErrors)
+        {
+            var fileResult = AnalyzeFileWithModelErrors(fileName, contents);
+
+            // Problems without this source name are about the database, and are already reported for the shared model.
+            problems.AddRange(fileResult.Problems.Where(p => p.SourceName == fileName));
+
+            // Initialization errors are the same for every model.
+            analysisErrors.AddRange(fileResult.AnalysisErrors);
+            analysisErrors.AddRange(fileResult.SuppressionErrors);
+            result.AnalysisSucceeded &= fileResult.AnalysisSucceeded;
+        }
+
+        result.Problems = problems;
+        result.AnalysisErrors = analysisErrors;
 
         if (baseline != null)
         {
-            result.Problems = baseline.GetNewProblems(analysisResult.Problems);
-            result.BaselinedProblemCount = analysisResult.Problems.Count - result.Problems.Count;
+            result.Problems = baseline.GetNewProblems(problems);
+            result.BaselinedProblemCount = problems.Count - result.Problems.Count;
         }
 
-        if (analysisResult.AnalysisSucceeded)
+        if (result.AnalysisSucceeded)
         {
             if (request.UpdateBaseline)
             {
-                Baseline.Save(request.BaselinePath!, analysisResult.Problems);
+                Baseline.Save(request.BaselinePath!, problems);
                 result.Problems = [];
-                result.BaselinedProblemCount = analysisResult.Problems.Count;
+                result.BaselinedProblemCount = problems.Count;
             }
 
             if (request.OutputFile != null)
             {
-                SaveOutputFile(result, analysisResult, service.GetRules());
+                SaveOutputFile(result, rules);
             }
 
             if (request.Format)
@@ -108,6 +108,47 @@ public class AnalyzerFactory
     {
         var service = new CodeAnalysisServiceFactory().CreateAnalysisService(SqlServerVersion.Sql160);
         ConfigureEditorConfig(service, path);
+    }
+
+    private (CodeAnalysisResult Result, IEnumerable<RuleDescriptor> Rules) AnalyzeModel(TSqlModel model)
+    {
+        var settings = new CodeAnalysisServiceSettings();
+
+        if (request.AdditionalAnalyzers?.Count > 0)
+        {
+            settings.AssemblyLookupPath = string.Join(';', request.AdditionalAnalyzers.Distinct());
+        }
+
+        var factory = new CodeAnalysisServiceFactory();
+        var service = factory.CreateAnalysisService(model, settings);
+
+        ConfigureEditorConfig(service, request.EditorConfigPath);
+        DisableIgnoredRules(service);
+
+        service.SetProblemSuppressor(IsSuppressed);
+
+        var analysisResult = service.Analyze(model)
+            ?? throw new ArgumentException("Analysis failed");
+
+        return (analysisResult, service.GetRules());
+    }
+
+    // DacFx keeps the objects of a file that fails with a model error, but does not accept any more files in that model.
+    // Each of these files is therefore analyzed in a model of its own.
+    private CodeAnalysisResult AnalyzeFileWithModelErrors(string fileName, string contents)
+    {
+        using var model = CreateModel();
+
+        try
+        {
+            model.AddOrUpdateObjects(contents, fileName, new TSqlObjectOptions());
+        }
+        catch (DacModelException)
+        {
+            // Already in ModelErrors: the file failed in the shared model.
+        }
+
+        return AnalyzeModel(model).Result;
     }
 
     private static void ConfigureEditorConfig(CodeAnalysisService service, string? editorConfigPath)
@@ -152,7 +193,7 @@ public class AnalyzerFactory
             return null;
         }
 
-        // The XML report is serialized by DacFx from the complete analysis result and cannot be filtered.
+        // The XML report is written from all problems found and is not filtered.
         if (request.OutputFile?.Extension.Equals(".xml", StringComparison.OrdinalIgnoreCase) == true)
         {
             throw new ArgumentException("A baseline cannot be combined with an output file of type 'xml'; use type 'json' or type 'sarif'");
@@ -161,7 +202,7 @@ public class AnalyzerFactory
         return request.UpdateBaseline ? null : Baseline.Load(request.BaselinePath);
     }
 
-    private void SaveOutputFile(AnalyzerResult result, CodeAnalysisResult analysisResult, IEnumerable<RuleDescriptor> rules)
+    private void SaveOutputFile(AnalyzerResult result, IEnumerable<RuleDescriptor> rules)
     {
         var outputFile = GetOutputFile(request.OutputFile);
 
@@ -176,14 +217,14 @@ public class AnalyzerFactory
 
             if (modelErrors.Count > 0)
             {
-                var errorsFilePath = Path.GetFileNameWithoutExtension(outputFile.FullName) + ".errors.txt";
+                var errorsFilePath = Path.ChangeExtension(outputFile.FullName, ".errors.txt");
 
                 File.WriteAllText(errorsFilePath, string.Join(Environment.NewLine, modelErrors.Select(e => e.Value.Format(e.Key))), Encoding.UTF8);
             }
 
             if (outputFile.Extension.Equals(".xml", StringComparison.OrdinalIgnoreCase))
             {
-                analysisResult.SerializeResultsToXml(outputFile.FullName);
+                SaveXml(result, outputFile.FullName);
 
                 result.OutputFile = outputFile.FullName;
             }
@@ -215,6 +256,33 @@ public class AnalyzerFactory
                 result.OutputFile = outputFile.FullName;
             }
         }
+    }
+
+    private static void SaveXml(AnalyzerResult result, string path)
+    {
+        result.Result!.SerializeResultsToXml(path);
+
+        var otherProblems = result.Problems.Skip(result.Result.Problems.Count).ToList();
+        if (otherProblems.Count == 0)
+        {
+            return;
+        }
+
+        // DacFx only serializes its own result, so problems from files with model errors are added in the same format.
+        var document = XDocument.Load(path);
+        foreach (var problem in otherProblems)
+        {
+            document.Root!.Add(new XElement(
+                "Problem",
+                new XElement("Rule", problem.RuleId),
+                new XElement("ProblemDescription", problem.Description),
+                new XElement("SourceFile", problem.SourceName),
+                new XElement("Line", problem.StartLine),
+                new XElement("Column", problem.StartColumn),
+                new XElement("Severity", problem.Severity)));
+        }
+
+        document.Save(path);
     }
 
     private void Format(Dictionary<string, string> files, AnalyzerResult result)
@@ -305,7 +373,7 @@ public class AnalyzerFactory
 
         result.FileCount = files.Count;
 
-        var failedFiles = new HashSet<string>();
+        var failedFiles = new Dictionary<string, string>();
 
         while (true)
         {
@@ -313,7 +381,7 @@ public class AnalyzerFactory
 
             foreach (var (fileName, fileContents) in files)
             {
-                if (failedFiles.Contains(fileName))
+                if (failedFiles.ContainsKey(fileName))
                 {
                     continue;
                 }
@@ -336,7 +404,7 @@ public class AnalyzerFactory
                         continue;
                     }
 
-                    failedFiles.Add(fileName);
+                    failedFiles.Add(fileName, contents);
                     model.Dispose();
                     model = CreateModel();
                     rebuild = true;
@@ -346,6 +414,7 @@ public class AnalyzerFactory
 
             if (!rebuild)
             {
+                filesWithModelErrors = failedFiles;
                 return model;
             }
         }

@@ -10,7 +10,7 @@ namespace SqlAnalyzerSsms.Extensions
         public static async Task<(bool Run, string? Rules, string SqlVersion)> IsInSqlProjAsync(this Project project)
         {
             var rulesExpression = await project.GetAttributeAsync("AnalyzerCodeAnalysisRules");
-            if (string.IsNullOrEmpty(rulesExpression))
+            if (string.IsNullOrWhiteSpace(rulesExpression))
             {
                 rulesExpression = await project.GetAttributeAsync("SqlCodeAnalysisRules")
                     ?? await project.GetAttributeAsync("CodeAnalysisRules")

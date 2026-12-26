@@ -218,11 +218,9 @@ internal static class Program
             return 1;
         }
 
-        var errors = result.Result.GetAllErrors();
-
         var hadErrors = false;
 
-        foreach (var err in errors)
+        foreach (var err in result.AnalysisErrors)
         {
             hadErrors = true;
 
@@ -232,7 +230,7 @@ internal static class Program
             }
         }
 
-        if (result.Result.AnalysisSucceeded)
+        if (result.AnalysisSucceeded)
         {
             var warnings = new List<string>();
 
@@ -332,7 +330,7 @@ internal static class Program
             }
         }
 
-        return hadErrors || !result.Result.AnalysisSucceeded ? 1 : 0;
+        return hadErrors || !result.AnalysisSucceeded ? 1 : 0;
     }
 
     private static void DisplayHeader(CliAnalyzerOptions options)
