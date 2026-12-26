@@ -7,11 +7,16 @@ namespace SqlAnalyzerSsms.Extensions
 {
     internal static class ProjectExtension
     {
-        public static async Task<(bool Run, string Rules, string SqlVersion)> IsInSqlProjAsync(this Project project)
+        public static async Task<(bool Run, string? Rules, string SqlVersion)> IsInSqlProjAsync(this Project project)
         {
-            var rulesExpression = await project.GetAttributeAsync("SqlCodeAnalysisRules")
-                ?? await project.GetAttributeAsync("CodeAnalysisRules")
-                ?? string.Empty;
+            var rulesExpression = await project.GetAttributeAsync("AnalyzerCodeAnalysisRules");
+            if (string.IsNullOrEmpty(rulesExpression))
+            {
+                rulesExpression = await project.GetAttributeAsync("SqlCodeAnalysisRules")
+                    ?? await project.GetAttributeAsync("CodeAnalysisRules")
+                    ?? string.Empty;
+            }
+
             var runCodeAnalysisValue = await project.GetAttributeAsync("RunSqlCodeAnalysis") ?? string.Empty;
             var runCodeAnalysis = string.Equals(runCodeAnalysisValue, "True", StringComparison.OrdinalIgnoreCase);
 
