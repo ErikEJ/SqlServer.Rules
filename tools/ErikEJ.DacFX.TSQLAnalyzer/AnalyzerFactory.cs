@@ -278,7 +278,7 @@ public class AnalyzerFactory
                 new XElement("ProblemDescription", problem.Description),
                 new XElement("SourceFile", problem.SourceName),
                 new XElement("Line", problem.StartLine),
-                new XElement("Column", problem.StartColumn),
+                new XElement("Column", result.GetAdjustedColumn(problem.StartLine, problem.StartColumn, problem.SourceName)),
                 new XElement("Severity", problem.Severity)));
         }
 
