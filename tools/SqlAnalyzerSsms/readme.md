@@ -29,8 +29,8 @@ The extension will respect any rule configuration you have in your SQL project, 
     ...
     <RunSqlCodeAnalysis>True</RunSqlCodeAnalysis>
     <SqlCodeAnalysisRules>-SqlServer.Rules.SRD0006</SqlCodeAnalysisRules>
-    <!-- This property can be added to your .sqlproj file to support wildcard rule filters, -->
-    <!-- will override 'CodeAnalysisRules' above if present -->
+    <!-- Add this property to support wildcard rule filters. When non-empty, it overrides -->
+    <!-- SqlCodeAnalysisRules for live analysis. -->
     <AnalyzerCodeAnalysisRules>-SqlServer.Rules.SRD0006;-Microsoft.*</AnalyzerCodeAnalysisRules>
   </PropertyGroup>
 </Project>
