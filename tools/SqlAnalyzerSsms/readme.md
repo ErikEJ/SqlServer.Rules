@@ -14,17 +14,21 @@ Download the latest build of this extension from the [SSMS VSIX Gallery][ssmsmar
 
 Analyze your SQL scripts as you type, and get suggestions for improvements based on best practices. The analyzer has over [140 rules](https://github.com/ErikEJ/SqlServer.Rules/blob/master/docs/readme.md) covering performance, security, maintainability, and more.
 
-The extension works with both SQL Server and Azure SQL Database projects based on [MSBuild.Sdk.SqlProj](https://github.com/rr-wfm/MSBuild.Sdk.SqlProj) or [Microsoft.Build.Sql](https://github.com/microsoft/DacFx/tree/main/src/Microsoft.Build.Sql) as well as classic [SQL database projects](https://learn.microsoft.com/sql/tools/sql-database-projects/get-started?view=sql-server-ver17&pivots=sq1-visual-studio).
+The extension works with both SQL Database projects based on [Microsoft.Build.Sql](https://learn.microsoft.com/ssms/build-database-projects-by-using-sql-server-management-studio).
 
 The extension will respect any rule configuration you have in your SQL project, including whether analysis is enabled, SQL version and rule suppression.
 
 ```xml
-<Project Sdk="MSBuild.Sdk.SqlProj/4.2.0">
+<Project DefaultTargets="Build">
+  <Sdk Name="Microsoft.Build.Sql" Version="2.4.0" />
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <SqlServerVersion>Sql170</SqlServerVersion>
+    <Name>SqlProject1</Name>
+    <DSP>Microsoft.Data.Tools.Schema.Sql.Sql170DatabaseSchemaProvider</DSP>
+    <ModelCollation>1033, CI</ModelCollation>
+    <ProjectGuid>{BFAD1826-3633-49E8-AB97-E6A45491E697}</ProjectGuid>
+    ...
     <RunSqlCodeAnalysis>True</RunSqlCodeAnalysis>
-    <CodeAnalysisRules>-SqlServer.Rules.SRD0006</CodeAnalysisRules>
+    <SqlCodeAnalysisRules>-SqlServer.Rules.SRD0006</SqlCodeAnalysisRules>
     <!-- This property can be added to your .sqlproj file to support wildcard rule filters, -->
     <!-- will override 'CodeAnalysisRules' above if present -->
     <AnalyzerCodeAnalysisRules>-SqlServer.Rules.SRD0006;-Microsoft.*</AnalyzerCodeAnalysisRules>
@@ -32,7 +36,7 @@ The extension will respect any rule configuration you have in your SQL project, 
 </Project>
 ```
 
-In addition, the extension supports analysis of any SQL script in your editor, whether it is part of a project or not. You can customize the behavior of the extension via Tools/Options.
+The extension supports analysis of any SQL script in your editor, whether it is part of a project or not. You can customize the behavior of the extension via Tools/Options.
 
 ### Customizing Rules
 
@@ -46,16 +50,8 @@ All rules are enabled by default. You can fine-tune them in Tools/Options using 
 | Combine several | `-SqlServer.Rules.SRD0004;+!SqlServer.Rules.SRN0005` |
 
 You can set this expression in the `Rules expression` option under Tools/Options when a SQL project rule configuration is not available.
-| Promote a rule to an error | `+!SqlServer.Rules.SRN0001` |
-| Combine several | `-SqlServer.Rules.SRD0004;+!SqlServer.Rules.SRN0001` |
-
-- The extension automatically uses the `dnx` command to run the T-SQL Analyzer CLI tool as a NuGet package. No separate installation is required.
 
 - The [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download) is required and is automatically installed with the Database DevOps workload in SSMS.
-
-### EditorConfig
-
-Set **EditorConfig path** in Tools/Options to the full path of an EditorConfig file to use it explicitly for analysis, including scripts in SQL projects. Leave the setting empty to use normal EditorConfig discovery. The CLI must support explicit EditorConfig overrides; if it does not, update the T-SQL Analyzer CLI. Configuration errors are reported in the Output window; previous findings remain until analysis succeeds. Reopen SQL documents after changing this setting.
 
 ### Analysis Errors
 
