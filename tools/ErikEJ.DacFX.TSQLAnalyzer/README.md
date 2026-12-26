@@ -42,17 +42,7 @@ if (result?.Result == null)
     return 1;
 }
 
-foreach (var err in result.Result.InitializationErrors)
-{
-    Console.WriteLine(err.Message);
-}
-
-foreach (var err in result.Result.SuppressionErrors)
-{
-    Console.WriteLine(err.Message);
-}
-
-foreach (var err in result.Result.AnalysisErrors)
+foreach (var err in result.AnalysisErrors)
 {
     Console.WriteLine(err.Message);
 }
@@ -65,9 +55,9 @@ if (result.ModelErrors.Count > 0)
     }
 }
 
-if (result.Result.AnalysisSucceeded)
+if (result.AnalysisSucceeded)
 {
-    foreach (var err in result.Result.Problems)
+    foreach (var err in result.Problems)
     {
         var warning = err.GetOutputMessage(analyzerOptions.Rules);
 

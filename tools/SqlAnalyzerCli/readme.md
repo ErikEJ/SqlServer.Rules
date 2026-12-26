@@ -81,11 +81,14 @@ For SRD0097 policy and exceptions settings, see the [rule documentation](https:/
 Use an output file with the `.sarif` extension to write the problems as [SARIF 2.1.0](https://sarifweb.azurewebsites.net/), the format read by GitHub code scanning and Azure DevOps.
 
 - Files below the current directory are written as relative paths, so run the tool from the repository root. Other files are written as absolute `file://` URIs.
+- Problems in a `.dacpac` or a live database have no file or line, only the name of the database object. Analyze scripts to get problems shown on lines in a pull request.
 
-To show the problems in GitHub Actions:
+To show the problems in GitHub code scanning (private repositories require GitHub Code Security):
 
 ```yaml
 permissions:
+  contents: read # required by checkout in private repositories
+  actions: read # required by upload-sarif in private repositories
   security-events: write
 
 steps:
@@ -140,7 +143,7 @@ tsqlanalyze -n -i src/Database --baseline baseline.json -e SQL70590 -o result.sa
 tsqlanalyze -n -i src/Database -e SQL70590,SQL46010
 ```
 
-Ignored errors are still displayed as warnings. Analysis may be incomplete, so review them carefully. Other model errors, analysis failures, and rule findings not covered by the baseline still fail the command. Model errors are not part of the baseline; the `.errors.txt` report still contains them.
+Ignored errors are still displayed as warnings. Analysis may be incomplete, so review them carefully. Other model errors, analysis failures, and rule findings not covered by the baseline still fail the command. Model errors are not part of the baseline. If you use `-o`, they are also written to an `.errors.txt` file next to the output file, for example `result.errors.txt` for `result.sarif`.
 
 ## Sample output
 

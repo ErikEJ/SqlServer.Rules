@@ -1,11 +1,27 @@
 using Microsoft.SqlServer.Dac.CodeAnalysis;
+using Microsoft.SqlServer.Dac.Extensibility;
 using Microsoft.SqlServer.Dac.Model;
 
 namespace ErikEJ.DacFX.TSQLAnalyzer;
 
 public class AnalyzerResult
 {
+    /// <summary>
+    /// Gets the DacFx analysis result. When several files are analyzed, it does not cover the files in
+    /// <see cref="ModelErrors"/>: use <see cref="Problems"/>, <see cref="AnalysisErrors"/> and
+    /// <see cref="AnalysisSucceeded"/> for the complete outcome.
+    /// </summary>
     public CodeAnalysisResult? Result { get; internal set; }
+
+    /// <summary>
+    /// Gets a value indicating whether the analysis succeeded for all files.
+    /// </summary>
+    public bool AnalysisSucceeded { get; internal set; }
+
+    /// <summary>
+    /// Gets the initialization, suppression and analysis errors for all files.
+    /// </summary>
+    public IReadOnlyList<ExtensibilityError> AnalysisErrors { get; internal set; } = [];
 
     /// <summary>
     /// Gets the problems to report: all problems found, or only those that the baseline does not cover.

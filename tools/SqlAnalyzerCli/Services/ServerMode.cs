@@ -208,7 +208,7 @@ internal static class ServerMode
                 });
             }
 
-            foreach (var analysisError in result.Result.GetAllErrors())
+            foreach (var analysisError in result.AnalysisErrors)
             {
                 errors.Add(new ServerError
                 {
@@ -224,7 +224,7 @@ internal static class ServerMode
 
             // The problems found so far are returned even when the analysis did not fully succeed: the reasons are in
             // the errors list, and an empty list would look like a clean script.
-            foreach (var problem in result.Result.Problems)
+            foreach (var problem in result.Problems)
             {
                 var (endLine, endColumn) = problem.GetEndPosition(result);
 

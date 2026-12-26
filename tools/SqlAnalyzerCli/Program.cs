@@ -218,11 +218,14 @@ internal static class Program
             return 1;
         }
 
-        var errors = result.Result.GetAllErrors();
+        return ReportResult(options, analyzerOptions, result, ignoredModelErrors, sw);
+    }
 
+    internal static int ReportResult(CliAnalyzerOptions options, AnalyzerOptions analyzerOptions, AnalyzerResult result, HashSet<string> ignoredModelErrors, Stopwatch sw)
+    {
         var hadErrors = false;
 
-        foreach (var err in errors)
+        foreach (var err in result.AnalysisErrors)
         {
             hadErrors = true;
 
@@ -232,32 +235,32 @@ internal static class Program
             }
         }
 
-        if (result.Result.AnalysisSucceeded)
+        var warnings = new List<string>();
+
+        foreach (var err in result.Problems)
         {
-            var warnings = new List<string>();
+            hadErrors = true;
+            warnings.Add(err.GetOutputMessage(analyzerOptions.Rules, result));
+        }
 
-            foreach (var err in result.Problems)
+        warnings.Sort(StringComparer.Ordinal);
+
+        foreach (var warning in warnings)
+        {
+            if (options.NoLogo)
             {
-                hadErrors = true;
-                warnings.Add(err.GetOutputMessage(analyzerOptions.Rules, result));
+                Console.WriteLine(warning);
             }
-
-            warnings.Sort(StringComparer.Ordinal);
-
-            foreach (var warning in warnings)
+            else
             {
-                if (options.NoLogo)
-                {
-                    Console.WriteLine(warning);
-                }
-                else
-                {
-                    DisplayService.MarkupLine(
-                    () => DisplayService.Markup("warning:", Color.Yellow),
-                    () => DisplayService.Markup(warning, Decoration.None));
-                }
+                DisplayService.MarkupLine(
+                () => DisplayService.Markup("warning:", Color.Yellow),
+                () => DisplayService.Markup(warning, Decoration.None));
             }
+        }
 
+        if (result.AnalysisSucceeded)
+        {
             if (analyzerOptions.OutputFile != null)
             {
                 DisplayService.MarkupLine();
@@ -332,7 +335,7 @@ internal static class Program
             }
         }
 
-        return hadErrors || !result.Result.AnalysisSucceeded ? 1 : 0;
+        return hadErrors || !result.AnalysisSucceeded ? 1 : 0;
     }
 
     private static void DisplayHeader(CliAnalyzerOptions options)
