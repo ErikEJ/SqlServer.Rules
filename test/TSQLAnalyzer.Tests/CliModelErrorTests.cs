@@ -1,9 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
+using ErikEJ.DacFX.TSQLAnalyzer;
 using ErikEJ.SqlAnalyzer;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -110,6 +112,37 @@ public class CliModelErrorTests
 
         var baselined = await RunCli("-i", scripts, "-e", "SQL70590", "--baseline", baselinePath);
         Assert.AreEqual(0, baselined.ExitCode, baselined.Output);
+    }
+
+    [TestMethod]
+    public void FindingsAreReportedWhenAnalysisFails()
+    {
+        var analyzerOptions = new AnalyzerOptions { Script = "SELECT * FROM dbo.T;" };
+        var result = new AnalyzerFactory(analyzerOptions).Analyze();
+        Assert.IsTrue(result.AnalysisSucceeded);
+        Assert.IsTrue(result.Problems.Count > 0);
+        typeof(AnalyzerResult).GetProperty(nameof(AnalyzerResult.AnalysisSucceeded))!.SetValue(result, false);
+        analyzerOptions.OutputFile = new FileInfo(Path.Combine(directory, "report.json"));
+        analyzerOptions.BaselinePath = Path.Combine(directory, "baseline.json");
+        analyzerOptions.UpdateBaseline = true;
+        analyzerOptions.Format = true;
+
+        var originalOutput = Console.Out;
+        using var output = new StringWriter();
+        try
+        {
+            Console.SetOut(output);
+            var exitCode = Program.ReportResult(new CliAnalyzerOptions { NoLogo = true }, analyzerOptions, result, new HashSet<string>(), Stopwatch.StartNew());
+            Assert.AreEqual(1, exitCode);
+            StringAssert.Contains(output.ToString(), "SqlServer.Rules.SRD0006", StringComparison.Ordinal);
+            Assert.DoesNotContain("Writing baseline", output.ToString(), StringComparison.Ordinal);
+            Assert.DoesNotContain("Writing report", output.ToString(), StringComparison.Ordinal);
+            Assert.DoesNotContain("PREVIEW: Formatting", output.ToString(), StringComparison.Ordinal);
+        }
+        finally
+        {
+            Console.SetOut(originalOutput);
+        }
     }
 
     [TestMethod]

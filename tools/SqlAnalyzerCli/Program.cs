@@ -218,6 +218,11 @@ internal static class Program
             return 1;
         }
 
+        return ReportResult(options, analyzerOptions, result, ignoredModelErrors, sw);
+    }
+
+    internal static int ReportResult(CliAnalyzerOptions options, AnalyzerOptions analyzerOptions, AnalyzerResult result, HashSet<string> ignoredModelErrors, Stopwatch sw)
+    {
         var hadErrors = false;
 
         foreach (var err in result.AnalysisErrors)
@@ -230,32 +235,32 @@ internal static class Program
             }
         }
 
+        var warnings = new List<string>();
+
+        foreach (var err in result.Problems)
+        {
+            hadErrors = true;
+            warnings.Add(err.GetOutputMessage(analyzerOptions.Rules, result));
+        }
+
+        warnings.Sort(StringComparer.Ordinal);
+
+        foreach (var warning in warnings)
+        {
+            if (options.NoLogo)
+            {
+                Console.WriteLine(warning);
+            }
+            else
+            {
+                DisplayService.MarkupLine(
+                () => DisplayService.Markup("warning:", Color.Yellow),
+                () => DisplayService.Markup(warning, Decoration.None));
+            }
+        }
+
         if (result.AnalysisSucceeded)
         {
-            var warnings = new List<string>();
-
-            foreach (var err in result.Problems)
-            {
-                hadErrors = true;
-                warnings.Add(err.GetOutputMessage(analyzerOptions.Rules, result));
-            }
-
-            warnings.Sort(StringComparer.Ordinal);
-
-            foreach (var warning in warnings)
-            {
-                if (options.NoLogo)
-                {
-                    Console.WriteLine(warning);
-                }
-                else
-                {
-                    DisplayService.MarkupLine(
-                    () => DisplayService.Markup("warning:", Color.Yellow),
-                    () => DisplayService.Markup(warning, Decoration.None));
-                }
-            }
-
             if (analyzerOptions.OutputFile != null)
             {
                 DisplayService.MarkupLine();
