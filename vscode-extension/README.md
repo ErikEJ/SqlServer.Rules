@@ -79,6 +79,8 @@ same analyzer tooling downloaded on first use, and requires VS Code 1.101+ and t
 
 ## Building from Source
 
+Node.js 22 or later is required to build the extension.
+
 ```bash
 npm install
 npm run compile
